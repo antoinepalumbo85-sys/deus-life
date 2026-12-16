@@ -240,29 +240,32 @@ export async function fetchGrades(): Promise<Grades> {
     bySubject.set(n.codeMatiere, e);
   }
 
-  // Si l'établissement publie les moyennes, on les préfère à notre calcul.
+  // Moyennes toujours recalculées par l'app à partir des notes, sans attendre
+  // que l'établissement publie les siennes. On ne garde d'ED que les coefficients de matière.
   const disciplines: any[] = current?.ensembleMatieres?.disciplines ?? [];
-  const official = new Map<string, number>();
+  const subjectCoef = new Map<string, number>();
   for (const dsc of disciplines) {
-    const m = num(dsc.moyenne);
-    if (!dsc.groupeMatiere && !Number.isNaN(m)) official.set(dsc.codeMatiere, m);
+    const c = num(dsc.coef);
+    if (!dsc.groupeMatiere && c > 0) subjectCoef.set(dsc.codeMatiere, c);
   }
 
   const subjects: SubjectAverage[] = [...bySubject.entries()].map(([c, e]) => ({
     code: c,
     name: e.name,
-    average: official.get(c) ?? (e.w ? Math.round((e.sum / e.w) * 100) / 100 : null),
+    average: e.w ? Math.round((e.sum / e.w) * 100) / 100 : null,
     count: e.count,
   }));
   subjects.sort((a, b) => (b.average ?? 0) - (a.average ?? 0));
 
-  const officialGeneral = num(current?.ensembleMatieres?.moyenneGenerale);
-  const vals = subjects.map((s) => s.average).filter((x): x is number => x !== null);
-  const general = !Number.isNaN(officialGeneral)
-    ? officialGeneral
-    : vals.length
-      ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
-      : null;
+  let gSum = 0;
+  let gW = 0;
+  for (const sub of subjects) {
+    if (sub.average === null) continue;
+    const w = subjectCoef.get(sub.code) ?? 1;
+    gSum += sub.average * w;
+    gW += w;
+  }
+  const general = gW ? Math.round((gSum / gW) * 100) / 100 : null;
 
   const latest = [...notes]
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
