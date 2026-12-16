@@ -36,7 +36,7 @@ export function FocusTimer({ doneToday }: { doneToday: number }) {
           const j = await r.json();
           if (typeof j.focusBlocks === "number") setDone(j.focusBlocks);
         } catch {}
-        if ("Notification" in window && Notification.permission === "granted") new Notification("Bloc focus terminé", { body: "Pause de 10 minutes." });
+        if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.controller?.postMessage({ type: "notify", title: "Bloc focus terminé ✅", body: "Pause de 10 minutes." });
       }
     }, 1000);
     return () => clearInterval(id);

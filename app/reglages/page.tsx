@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { AppShell } from "@/components/AppShell";
+import { PushToggle } from "@/components/PushToggle";
 import { EdConnect } from "@/components/EdConnect";
 import { isConnected } from "@/lib/ecoledirecte";
 import { stravaConfigured, stravaConnected } from "@/lib/strava";
@@ -38,6 +39,12 @@ export default async function Reglages({ searchParams }: { searchParams: Promise
           )}
         </section>
       </div>
+
+      <section className="card">
+        <h2>Notifications</h2>
+        <p className="hint" style={{ margin: "6px 0 16px" }}>22:00 coupe les écrans · 22:30 au lit · séance 30 min avant · nouvelle note · devoirs pour demain (18:00).</p>
+        <PushToggle />
+      </section>
 
       <section className="card">
         <h2>Raccourci Sommeil (iPhone)</h2>

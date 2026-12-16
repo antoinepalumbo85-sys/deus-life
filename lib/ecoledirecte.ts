@@ -212,6 +212,7 @@ export type Grades = {
   general: number | null;
   subjects: SubjectAverage[];
   latest: { subject: string; title: string; date: string; value: string; outOf: string }[];
+  all?: { key: string; subject: string; value: string; outOf: string }[];
 };
 
 const num = (v: unknown) => {
@@ -272,7 +273,15 @@ export async function fetchGrades(): Promise<Grades> {
     .slice(0, 6)
     .map((n) => ({ subject: n.libelleMatiere, title: n.devoir, date: n.date, value: n.valeur, outOf: n.noteSur }));
 
-  return { period: current?.periode ?? "Période en cours", periodEnd: current?.dateFin, general, subjects, latest };
+  // Toutes les notes de la période, avec une clé stable, pour repérer les nouvelles.
+  const all = notes.map((n) => ({
+    key: [n.id ?? "", n.codeMatiere, n.devoir, n.date, n.valeur].join("|"),
+    subject: String(n.libelleMatiere ?? ""),
+    value: String(n.valeur ?? ""),
+    outOf: String(n.noteSur ?? "20"),
+  }));
+
+  return { period: current?.periode ?? "Période en cours", periodEnd: current?.dateFin, general, subjects, latest, all };
 }
 
 // ---------- Devoirs ----------
