@@ -1,8 +1,10 @@
-# Déclenche les notifications de Deus Life toutes les 5 minutes (gratuit).
+# Déclenche les notifications de Deus Life (gratuit).
+# Dépôt privé : 2 000 min d'Actions par mois, donc un passage toutes les 20 min de 7h à 23h
+# (heure de Paris en hiver), soit environ 1 450 min par mois.
 name: Rappels Deus Life
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/20 6-21 * * *"
   workflow_dispatch:
 jobs:
   ping:

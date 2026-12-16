@@ -42,13 +42,13 @@ async function run() {
     out.push(id);
   };
 
-  await once("ecrans", hm("22:00"), hm("22:25"), "22:00 · Coupe les écrans 📵", "Dernière ligne droite avant le coucher.", "/routines");
+  await once("ecrans", hm("22:00"), hm("22:30"), "22:00 · Coupe les écrans 📵", "Dernière ligne droite avant le coucher.", "/routines");
   await once("lit", hm("22:30"), hm("23:00"), "22:30 · Au lit 🌙", "Objectif 8 h de sommeil, réveil à 6:15.", "/routines");
 
   const s = sessionFor(date, wd) ?? trainingPlan[wd];
   if (s) {
     const t = hm(s.time);
-    await once("seance", t - 30, t, `Séance à ${s.time} 🏃`, s.label, "/sport");
+    await once("seance", t - 45, t, `Séance à ${s.time} 🏃`, s.label, "/sport");
   }
 
   if (await isConnected()) {
