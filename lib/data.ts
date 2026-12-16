@@ -10,7 +10,7 @@ const TTL_MS = 30 * 60 * 1000;
 
 type Cached<T> = { at: number; value: T };
 
-async function cached<T>(key: string, load: () => Promise<T>): Promise<{ value: T | null; error?: string }> {
+export async function cached<T>(key: string, load: () => Promise<T>): Promise<{ value: T | null; error?: string }> {
   const hit = await readJson<Cached<T>>(`cache-${key}`);
   if (hit && Date.now() - hit.at < TTL_MS) return { value: hit.value };
   try {

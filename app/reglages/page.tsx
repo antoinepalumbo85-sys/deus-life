@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import { AppShell } from "@/components/AppShell";
+import { ChessUser } from "@/components/ChessUser";
+import { getChessUser } from "@/lib/chess";
 import { PushToggle } from "@/components/PushToggle";
 import { EdConnect } from "@/components/EdConnect";
 import { isConnected } from "@/lib/ecoledirecte";
@@ -9,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Reglages({ searchParams }: { searchParams: Promise<{ strava?: string }> }) {
   const sp = await searchParams;
-  const [ed, strava, h] = await Promise.all([isConnected(), stravaConnected(), headers()]);
+  const [ed, strava, h, chessUser] = await Promise.all([isConnected(), stravaConnected(), headers(), getChessUser()]);
   const origin = `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "deus-life.vercel.app"}`;
 
   return (
@@ -39,6 +41,12 @@ export default async function Reglages({ searchParams }: { searchParams: Promise
           )}
         </section>
       </div>
+
+      <section className="card">
+        <h2>Échecs</h2>
+        <p className="hint" style={{ margin: "6px 0 16px" }}>Ton classement chess.com, via son API publique : pas de mot de passe.</p>
+        <ChessUser initial={chessUser} />
+      </section>
 
       <section className="card">
         <h2>Notifications</h2>

@@ -164,3 +164,5 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+@keyframes drawLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+svg .draw { stroke-dasharray: 1; animation: drawLine 1.4s cubic-bezier(.4,0,.2,1) .2s both; }

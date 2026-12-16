@@ -20,7 +20,7 @@ export default async function Home() {
     <AppShell>
       <header className="head">
         <div>
-          <h1>Salut Juan !</h1>
+          <h1>Salut Antoine !</h1>
           <p className="sub" style={{ textTransform: "none" }}>
             {dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)} · {d.next.label.toLowerCase()} dans {d.next.days} jours
           </p>

@@ -1,5 +1,5 @@
 import { sessionFor } from "./plan5k";
-// Réglages personnels de Juan, tirés du cadrage du projet (décembre 2026).
+// Réglages personnels d'Antoine, tirés du cadrage du projet (décembre 2026).
 
 export const goals = {
   fiveK: { recordSecs: 26 * 60 + 48, recordDate: "2026-11-25", targetSecs: 22 * 60, bonusSecs: 20 * 60 },

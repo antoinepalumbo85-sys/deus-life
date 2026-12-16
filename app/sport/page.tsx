@@ -1,13 +1,16 @@
 import { AppShell } from "@/components/AppShell";
 import { fmtClock, getDashboard } from "@/lib/data";
 import { goals } from "@/lib/config";
+import { cached } from "@/lib/data";
+import { fetchChess, type Chess } from "@/lib/chess";
+import { ChessCard } from "@/components/ChessCard";
 import { phases, planWeek, sessionFor, totalWeeks } from "@/lib/plan5k";
 
 export const dynamic = "force-dynamic";
 const DAYS = ["", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 export default async function Sport() {
-  const d = await getDashboard();
+  const [d, chess] = await Promise.all([getDashboard(), cached<Chess | null>("chess", fetchChess)]);
   const { recordSecs, targetSecs, bonusSecs } = goals.fiveK;
   const startScale = 27 * 60;
   const progress = Math.max(0, Math.min(100, ((startScale - d.best5k) / (startScale - bonusSecs)) * 100));
@@ -111,6 +114,7 @@ export default async function Sport() {
           </div>
         </section>
       </div>
+      <ChessCard chess={chess.value} error={chess.error} />
     </AppShell>
   );
 }
