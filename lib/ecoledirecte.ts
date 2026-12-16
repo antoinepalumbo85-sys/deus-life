@@ -1,0 +1,272 @@
+import "server-only";
+import { randomUUID } from "crypto";
+import { readJson, writeJson } from "./store";
+
+// Client pour l'API interne (non officielle) d'ÉcoleDirecte.
+// Référence : documentation communautaire https://github.com/Scolup/docsdirecte (v7.12.1).
+// Le mot de passe n'est jamais stocké : après la première connexion on garde
+// seulement un "access token" de renouvellement, comme l'app mobile officielle.
+
+const BASE = "https://api.ecoledirecte.com/v3";
+const V = "7.12.1";
+const UA =
+  "DeusLife/0.1 (iPhone; CPU iPhone OS 26_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/23E246 EDMOBILE v'7.12.1";
+
+type EdResponse<T = any> = { code: number; token?: string; message?: string; data: T };
+
+export type EdSession = {
+  identifiant: string;
+  uuid: string;
+  accountId: number;
+  token: string;
+  accessToken: string;
+  prenom?: string;
+  updatedAt: string;
+};
+
+export type QcmChallenge = {
+  question: string;
+  propositions: { label: string; value: string }[];
+  ctx: { token: string; gtk: string; cookie: string; uuid: string };
+};
+
+const SESSION_KEY = "ed-session";
+
+const b64decode = (s: string) => Buffer.from(s, "base64").toString("utf8");
+
+function form(data: unknown) {
+  return "data=" + encodeURIComponent(JSON.stringify(data));
+}
+
+async function gtk(): Promise<{ gtk: string; cookie: string }> {
+  const res = await fetch(`${BASE}/login.awp?gtk=1&v=${V}`, { headers: { "User-Agent": UA } });
+  const cookies = res.headers.getSetCookie?.() ?? [];
+  const pairs = cookies.map((c) => c.split(";")[0]);
+  const gtkPair = pairs.find((p) => p.startsWith("GTK="));
+  if (!gtkPair) throw new Error("ÉcoleDirecte n'a pas renvoyé de cookie GTK.");
+  return { gtk: gtkPair.slice(4), cookie: pairs.join("; ") };
+}
+
+async function post<T = any>(
+  path: string,
+  data: unknown,
+  headers: Record<string, string> = {},
+): Promise<EdResponse<T>> {
+  const res = await fetch(`${BASE}${path}${path.includes("?") ? "&" : "?"}v=${V}`, {
+    method: "POST",
+    headers: {
+      "User-Agent": UA,
+      "Content-Type": "application/x-www-form-urlencoded",
+      ...headers,
+    },
+    body: form(data),
+  });
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as EdResponse<T>;
+  } catch {
+    throw new Error(`Réponse ÉcoleDirecte illisible (HTTP ${res.status}).`);
+  }
+}
+
+function sessionFrom(r: EdResponse, identifiant: string, uuid: string): EdSession {
+  const acc = r.data?.accounts?.[0];
+  if (!acc || !r.token) throw new Error("Connexion ÉcoleDirecte : compte introuvable dans la réponse.");
+  return {
+    identifiant,
+    uuid,
+    accountId: acc.id,
+    token: r.token,
+    accessToken: acc.accessToken ?? acc.access_token ?? acc.accesstoken ?? "",
+    prenom: acc.prenom,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** Étape 1 : identifiant + mot de passe. Renvoie "ok" ou un QCM de sécurité à résoudre. */
+export async function startLogin(
+  identifiant: string,
+  motdepasse: string,
+): Promise<{ status: "ok"; prenom?: string } | { status: "qcm"; challenge: QcmChallenge }> {
+  const existing = await readJson<EdSession>(SESSION_KEY);
+  const uuid = existing?.uuid ?? randomUUID();
+  const g = await gtk();
+  const loginHeaders = { "X-Gtk": g.gtk, Cookie: g.cookie };
+  const r = await post("/login.awp", {
+    identifiant,
+    motdepasse,
+    sesouvenirdemoi: true,
+    isRelogin: false,
+    uuid,
+  }, loginHeaders);
+
+  if (r.code === 200) {
+    const s = sessionFrom(r, identifiant, uuid);
+    await writeJson(SESSION_KEY, s);
+    return { status: "ok", prenom: s.prenom };
+  }
+  if (r.code === 250 && r.token) {
+    const q = await post("/connexion/doubleauth.awp?verbe=get", {}, { "X-Token": r.token, ...loginHeaders });
+    if (q.code !== 200) throw new Error(q.message || "Impossible de récupérer la question de sécurité.");
+    return {
+      status: "qcm",
+      challenge: {
+        question: b64decode(q.data.question),
+        propositions: (q.data.propositions as string[]).map((p) => ({ label: b64decode(p), value: p })),
+        ctx: { token: q.token ?? r.token, gtk: g.gtk, cookie: g.cookie, uuid },
+      },
+    };
+  }
+  if (r.code === 505) throw new Error("Identifiant ou mot de passe incorrect.");
+  throw new Error(r.message || `Connexion refusée (code ${r.code}).`);
+}
+
+/** Étape 2 : réponse au QCM. `choice` est la proposition telle que reçue, en Base64. */
+export async function answerQcm(
+  identifiant: string,
+  motdepasse: string,
+  choice: string,
+  ctx: QcmChallenge["ctx"],
+): Promise<{ prenom?: string }> {
+  // Garde-fou : ÉcoleDirecte bloque le compte si la réponse n'est pas en Base64.
+  if (!/^[A-Za-z0-9+/]+=*$/.test(choice)) throw new Error("Réponse invalide.");
+  const loginHeaders = { "X-Gtk": ctx.gtk, Cookie: ctx.cookie };
+  const a = await post("/connexion/doubleauth.awp?verbe=post", { choix: choice }, { "X-Token": ctx.token, ...loginHeaders });
+  if (a.code !== 200 || !a.data?.cn) throw new Error(a.message || "Mauvaise réponse à la question de sécurité.");
+
+  const r = await post("/login.awp", {
+    identifiant,
+    motdepasse,
+    sesouvenirdemoi: true,
+    isReLogin: false,
+    uuid: ctx.uuid,
+    fa: [{ cn: a.data.cn, cv: a.data.cv, uniq: false }],
+  }, loginHeaders);
+  if (r.code !== 200) throw new Error(r.message || `Connexion refusée après le QCM (code ${r.code}).`);
+  const s = sessionFrom(r, identifiant, ctx.uuid);
+  await writeJson(SESSION_KEY, s);
+  return { prenom: s.prenom };
+}
+
+async function renew(s: EdSession): Promise<EdSession> {
+  if (!s.accessToken) throw new Error("Session ÉcoleDirecte expirée : reconnecte-toi dans Réglages.");
+  const g = await gtk();
+  const r = await post("/login.awp", {
+    identifiant: s.identifiant,
+    uuid: s.uuid,
+    isReLogin: true,
+    typeCompte: "E",
+    accesstoken: s.accessToken,
+  }, { "X-Gtk": g.gtk, Cookie: g.cookie });
+  if (r.code !== 200) throw new Error("Session ÉcoleDirecte expirée : reconnecte-toi dans Réglages.");
+  const next = sessionFrom(r, s.identifiant, s.uuid);
+  if (!next.accessToken) next.accessToken = s.accessToken;
+  await writeJson(SESSION_KEY, next);
+  return next;
+}
+
+async function call<T = any>(path: (id: number) => string, data: unknown): Promise<T> {
+  let s = await readJson<EdSession>(SESSION_KEY);
+  if (!s) throw new Error("ÉcoleDirecte n'est pas connecté.");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await post<T>(path(s.accountId), data, { "X-Token": s.token });
+    if (r.code === 200) {
+      if (r.token && r.token !== s.token) await writeJson(SESSION_KEY, { ...s, token: r.token });
+      return r.data;
+    }
+    if (attempt === 0 && (r.code === 520 || r.code === 525 || r.code === 516)) {
+      s = await renew(s);
+      continue;
+    }
+    throw new Error(r.message || `Erreur ÉcoleDirecte (code ${r.code}).`);
+  }
+  throw new Error("Erreur ÉcoleDirecte.");
+}
+
+export async function isConnected() {
+  return Boolean(await readJson<EdSession>(SESSION_KEY));
+}
+
+// ---------- Notes ----------
+
+export type SubjectAverage = { code: string; name: string; average: number | null; count: number };
+export type Grades = {
+  period: string;
+  periodEnd?: string;
+  general: number | null;
+  subjects: SubjectAverage[];
+  latest: { subject: string; title: string; date: string; value: string; outOf: string }[];
+};
+
+const num = (v: unknown) => {
+  if (v === null || v === undefined) return NaN;
+  return parseFloat(String(v).replace(",", "."));
+};
+
+export async function fetchGrades(): Promise<Grades> {
+  const d = await call<any>((id) => `/eleves/${id}/notes.awp?verbe=get`, { anneeScolaire: "" });
+  const periods: any[] = (d.periodes ?? []).filter((p: any) => !p.annuel && !p.examenBlanc);
+  const today = new Date().toISOString().slice(0, 10);
+  const current = periods.find((p) => p.dateDebut <= today && today <= p.dateFin) ?? periods[0];
+  const code = current?.codePeriode;
+  const notes: any[] = (d.notes ?? []).filter((n: any) => n.codePeriode === code && !n.nonSignificatif);
+
+  const bySubject = new Map<string, { name: string; sum: number; w: number; count: number }>();
+  for (const n of notes) {
+    const v = num(n.valeur);
+    const sur = num(n.noteSur) || 20;
+    if (Number.isNaN(v)) continue; // Abs, Disp, compétences…
+    const coef = num(n.coef) > 0 ? num(n.coef) : 1;
+    const e = bySubject.get(n.codeMatiere) ?? { name: n.libelleMatiere, sum: 0, w: 0, count: 0 };
+    e.sum += (v / sur) * 20 * coef;
+    e.w += coef;
+    e.count += 1;
+    bySubject.set(n.codeMatiere, e);
+  }
+
+  // Si l'établissement publie les moyennes, on les préfère à notre calcul.
+  const disciplines: any[] = current?.ensembleMatieres?.disciplines ?? [];
+  const official = new Map<string, number>();
+  for (const dsc of disciplines) {
+    const m = num(dsc.moyenne);
+    if (!dsc.groupeMatiere && !Number.isNaN(m)) official.set(dsc.codeMatiere, m);
+  }
+
+  const subjects: SubjectAverage[] = [...bySubject.entries()].map(([c, e]) => ({
+    code: c,
+    name: e.name,
+    average: official.get(c) ?? (e.w ? Math.round((e.sum / e.w) * 100) / 100 : null),
+    count: e.count,
+  }));
+  subjects.sort((a, b) => (b.average ?? 0) - (a.average ?? 0));
+
+  const officialGeneral = num(current?.ensembleMatieres?.moyenneGenerale);
+  const vals = subjects.map((s) => s.average).filter((x): x is number => x !== null);
+  const general = !Number.isNaN(officialGeneral)
+    ? officialGeneral
+    : vals.length
+      ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
+      : null;
+
+  const latest = [...notes]
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 6)
+    .map((n) => ({ subject: n.libelleMatiere, title: n.devoir, date: n.date, value: n.valeur, outOf: n.noteSur }));
+
+  return { period: current?.periode ?? "Période en cours", periodEnd: current?.dateFin, general, subjects, latest };
+}
+
+// ---------- Devoirs ----------
+
+export type Homework = { date: string; subject: string; isTest: boolean; done: boolean };
+
+export async function fetchHomework(): Promise<Homework[]> {
+  const d = await call<Record<string, any[]>>((id) => `/Eleves/${id}/cahierdetexte.awp?verbe=get`, {});
+  const out: Homework[] = [];
+  for (const [date, items] of Object.entries(d ?? {})) {
+    for (const it of items ?? []) {
+      out.push({ date, subject: it.matiere, isTest: Boolean(it.interrogation), done: Boolean(it.effectue) });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
