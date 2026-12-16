@@ -28,7 +28,7 @@ export default async function Reglages({ searchParams }: { searchParams: Promise
           {sp.strava === "ok" && <p style={{ color: "#2F9E5B", fontWeight: 700, marginBottom: 12 }}>Strava est connecté.</p>}
           {sp.strava && sp.strava !== "ok" && <p className="err" style={{ marginBottom: 12 }}>La connexion Strava n'a pas abouti.</p>}
           {!stravaConfigured() ? (
-            <p className="empty">Il manque STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET dans les variables Netlify.</p>
+            <p className="empty">Il manque STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET dans les variables Vercel.</p>
           ) : (
             <a className={`btn ${strava ? "ghost" : "dark"}`} style={{ display: "inline-flex", alignItems: "center" }} href="/api/strava/connect">
               {strava ? "Reconnecter Strava" : "Connecter Strava"}
@@ -42,7 +42,7 @@ export default async function Reglages({ searchParams }: { searchParams: Promise
         <p className="hint" style={{ margin: "6px 0 12px" }}>Le sommeil est enregistré automatiquement quand ton mode Sommeil s'active et se désactive.</p>
         <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.5 }}>
           <li>Dans l'app Raccourcis, onglet Automatisation, crée une automatisation « Sommeil » → « Quand le mode Sommeil s'active », avec « Exécuter immédiatement ».</li>
-          <li>Ajoute l'action « Obtenir le contenu de l'URL » : <code>https://TON-APP.netlify.app/api/sleep?type=bed</code>, méthode POST, en-tête <code>x-deus-token</code> = ton jeton SHORTCUT_TOKEN.</li>
+          <li>Ajoute l'action « Obtenir le contenu de l'URL » : <code>https://TON-APP.vercel.app/api/sleep?type=bed</code>, méthode POST, en-tête <code>x-deus-token</code> = ton jeton SHORTCUT_TOKEN.</li>
           <li>Crée une deuxième automatisation « Quand le mode Sommeil se désactive » avec la même action, mais <code>type=wake</code>.</li>
         </ol>
       </section>

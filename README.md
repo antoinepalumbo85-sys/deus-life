@@ -12,7 +12,7 @@ npm run dev
 
 ## Variables d'environnement
 
-Voir `.env.example`. Sur Netlify : Site configuration → Environment variables.
+Voir `.env.example`. Sur Vercel : Project → Settings → Environment Variables.
 
 | Variable | Rôle |
 | --- | --- |
@@ -26,4 +26,8 @@ Voir `.env.example`. Sur Netlify : Site configuration → Environment variables.
 - **ÉcoleDirecte** : API interne non officielle ([doc communautaire](https://github.com/Scolup/docsdirecte)). Connexion dans Réglages ; le mot de passe n'est pas stocké, seul un jeton de renouvellement l'est.
 - **Strava** : séances de la montre Suunto.
 - **Sommeil** : Raccourci iPhone sur le mode Sommeil → `POST /api/sleep?type=bed|wake`.
-- **Stockage** : Netlify Blobs (fichiers `.data/` en local).
+- **Stockage** : Upstash Redis gratuit, ajouté depuis l'onglet Storage de Vercel (variables `KV_REST_API_URL` et `KV_REST_API_TOKEN` créées automatiquement). En local : fichiers `.data/`.
+
+## Hébergement
+
+Vercel, plan Hobby gratuit : importer le dépôt GitHub, chaque push sur `main` redéploie l'app.

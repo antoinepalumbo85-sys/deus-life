@@ -1,49 +1,32 @@
 import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
+import { Redis } from "@upstash/redis";
 
 // Petit stockage clé → JSON.
-// En ligne (Netlify) : Netlify Blobs. En local : fichiers dans .data/.
+// En ligne : Upstash Redis (offre gratuite, ajoutée depuis l'onglet Storage de Vercel).
+// En local, sans variables Redis : fichiers dans .data/.
 
-type Json = unknown;
+const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+const redis = url && token ? new Redis({ url, token }) : null;
 
-async function netlifyStore() {
-  try {
-    const { getStore } = await import("@netlify/blobs");
-    return getStore("deus-life");
-  } catch {
-    return null;
-  }
-}
-
+const PREFIX = "deus:";
 const localDir = path.join(process.cwd(), ".data");
 
-export async function readJson<T = Json>(key: string): Promise<T | null> {
-  const store = await netlifyStore().catch(() => null);
-  if (store) {
-    try {
-      return ((await store.get(key, { type: "json" })) as T) ?? null;
-    } catch {
-      /* hors Netlify : on bascule sur le disque */
-    }
-  }
+export async function readJson<T = unknown>(key: string): Promise<T | null> {
+  if (redis) return ((await redis.get<T>(PREFIX + key)) ?? null) as T | null;
   try {
-    const raw = await fs.readFile(path.join(localDir, `${key}.json`), "utf8");
-    return JSON.parse(raw) as T;
+    return JSON.parse(await fs.readFile(path.join(localDir, `${key}.json`), "utf8")) as T;
   } catch {
     return null;
   }
 }
 
-export async function writeJson(key: string, value: Json): Promise<void> {
-  const store = await netlifyStore().catch(() => null);
-  if (store) {
-    try {
-      await store.setJSON(key, value);
-      return;
-    } catch {
-      /* hors Netlify */
-    }
+export async function writeJson(key: string, value: unknown): Promise<void> {
+  if (redis) {
+    await redis.set(PREFIX + key, value);
+    return;
   }
   await fs.mkdir(localDir, { recursive: true });
   await fs.writeFile(path.join(localDir, `${key}.json`), JSON.stringify(value, null, 2));
