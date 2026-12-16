@@ -9,17 +9,21 @@ import { readJson, writeJson } from "./store";
 
 const BASE = "https://api.ecoledirecte.com/v3";
 const V = "7.12.1";
+// Même empreinte qu'un navigateur sur ecoledirecte.com, comme École Directe Plus.
 const UA =
-  "DeusLife/0.1 (iPhone; CPU iPhone OS 26_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/23E246 EDMOBILE v'7.12.1";
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+const BROWSER = { "User-Agent": UA, Origin: "https://www.ecoledirecte.com", Referer: "https://www.ecoledirecte.com/" };
 
-type EdResponse<T = any> = { code: number; token?: string; message?: string; data: T };
+type EdResponse<T = any> = { code: number; token?: string; token2fa?: string; message?: string; data: T };
 
 export type EdSession = {
   identifiant: string;
   uuid: string;
   accountId: number;
   token: string;
+  token2fa?: string;
   accessToken: string;
+  fa?: { cn: string; cv: string };
   prenom?: string;
   updatedAt: string;
 };
@@ -27,19 +31,20 @@ export type EdSession = {
 export type QcmChallenge = {
   question: string;
   propositions: { label: string; value: string }[];
-  ctx: { token: string; gtk: string; cookie: string; uuid: string };
+  ctx: { token: string; token2fa: string; gtk: string; cookie: string; uuid: string };
 };
 
 const SESSION_KEY = "ed-session";
 
 const b64decode = (s: string) => Buffer.from(s, "base64").toString("utf8");
 
+// Corps "data={json}" non ré-encodé, comme le site officiel et École Directe Plus.
 function form(data: unknown) {
-  return "data=" + encodeURIComponent(JSON.stringify(data));
+  return "data=" + JSON.stringify(data);
 }
 
 async function gtk(): Promise<{ gtk: string; cookie: string }> {
-  const res = await fetch(`${BASE}/login.awp?gtk=1&v=${V}`, { headers: { "User-Agent": UA } });
+  const res = await fetch(`${BASE}/login.awp?gtk=1&v=${V}`, { headers: BROWSER });
   const cookies = res.headers.getSetCookie?.() ?? [];
   const pairs = cookies.map((c) => c.split(";")[0]);
   const gtkPair = pairs.find((p) => p.startsWith("GTK="));
@@ -55,18 +60,23 @@ async function post<T = any>(
   const res = await fetch(`${BASE}${path}${path.includes("?") ? "&" : "?"}v=${V}`, {
     method: "POST",
     headers: {
-      "User-Agent": UA,
+      ...BROWSER,
       "Content-Type": "application/x-www-form-urlencoded",
       ...headers,
     },
     body: form(data),
   });
   const text = await res.text();
+  let json: EdResponse<T>;
   try {
-    return JSON.parse(text) as EdResponse<T>;
+    json = JSON.parse(text) as EdResponse<T>;
   } catch {
-    throw new Error(`Réponse ÉcoleDirecte illisible (HTTP ${res.status}).`);
+    throw new Error(`Réponse ÉcoleDirecte illisible (HTTP ${res.status}${text ? "" : ", vide"}).`);
   }
+  // Les jetons arrivent dans les en-têtes de réponse (x-token, 2fa-token).
+  json.token = res.headers.get("x-token") || json.token;
+  json.token2fa = res.headers.get("2fa-token") || undefined;
+  return json;
 }
 
 function sessionFrom(r: EdResponse, identifiant: string, uuid: string): EdSession {
@@ -77,6 +87,7 @@ function sessionFrom(r: EdResponse, identifiant: string, uuid: string): EdSessio
     uuid,
     accountId: acc.id,
     token: r.token,
+    token2fa: r.token2fa,
     accessToken: acc.accessToken ?? acc.access_token ?? acc.accesstoken ?? "",
     prenom: acc.prenom,
     updatedAt: new Date().toISOString(),
@@ -93,27 +104,29 @@ export async function startLogin(
   const g = await gtk();
   const loginHeaders = { "X-Gtk": g.gtk, Cookie: g.cookie };
   const r = await post("/login.awp", {
-    identifiant,
-    motdepasse,
+    identifiant: encodeURIComponent(identifiant),
+    motdepasse: encodeURIComponent(motdepasse),
     sesouvenirdemoi: true,
-    isRelogin: false,
+    isReLogin: false,
     uuid,
+    fa: existing?.fa ? [existing.fa] : [],
   }, loginHeaders);
 
   if (r.code === 200) {
-    const s = sessionFrom(r, identifiant, uuid);
+    const s = { ...sessionFrom(r, identifiant, uuid), fa: existing?.fa };
     await writeJson(SESSION_KEY, s);
     return { status: "ok", prenom: s.prenom };
   }
   if (r.code === 250 && r.token) {
-    const q = await post("/connexion/doubleauth.awp?verbe=get", {}, { "X-Token": r.token, ...loginHeaders });
-    if (q.code !== 200) throw new Error(q.message || "Impossible de récupérer la question de sécurité.");
+    const auth = { "X-Token": r.token, "2FA-Token": r.token2fa ?? "" };
+    const q = await post("/connexion/doubleauth.awp?verbe=get", {}, auth);
+    if (q.code !== 200) throw new Error(q.message || `Impossible de récupérer la question de sécurité (code ${q.code}).`);
     return {
       status: "qcm",
       challenge: {
         question: b64decode(q.data.question),
         propositions: (q.data.propositions as string[]).map((p) => ({ label: b64decode(p), value: p })),
-        ctx: { token: q.token ?? r.token, gtk: g.gtk, cookie: g.cookie, uuid },
+        ctx: { token: q.token ?? r.token, token2fa: q.token2fa ?? r.token2fa ?? "", gtk: g.gtk, cookie: g.cookie, uuid },
       },
     };
   }
@@ -130,20 +143,23 @@ export async function answerQcm(
 ): Promise<{ prenom?: string }> {
   // Garde-fou : ÉcoleDirecte bloque le compte si la réponse n'est pas en Base64.
   if (!/^[A-Za-z0-9+/]+=*$/.test(choice)) throw new Error("Réponse invalide.");
-  const loginHeaders = { "X-Gtk": ctx.gtk, Cookie: ctx.cookie };
-  const a = await post("/connexion/doubleauth.awp?verbe=post", { choix: choice }, { "X-Token": ctx.token, ...loginHeaders });
+  const auth = { "X-Token": ctx.token, "2FA-Token": ctx.token2fa };
+  const a = await post("/connexion/doubleauth.awp?verbe=post", { choix: choice }, auth);
   if (a.code !== 200 || !a.data?.cn) throw new Error(a.message || "Mauvaise réponse à la question de sécurité.");
+  const fa = { cn: a.data.cn, cv: a.data.cv };
 
+  // Nouveau GTK pour la connexion finale.
+  const g = await gtk();
   const r = await post("/login.awp", {
-    identifiant,
-    motdepasse,
+    identifiant: encodeURIComponent(identifiant),
+    motdepasse: encodeURIComponent(motdepasse),
     sesouvenirdemoi: true,
     isReLogin: false,
     uuid: ctx.uuid,
-    fa: [{ cn: a.data.cn, cv: a.data.cv, uniq: false }],
-  }, loginHeaders);
+    fa: [{ ...fa, uniq: false }],
+  }, { "X-Gtk": g.gtk, Cookie: g.cookie, "X-Token": a.token ?? ctx.token, "2FA-Token": a.token2fa ?? ctx.token2fa });
   if (r.code !== 200) throw new Error(r.message || `Connexion refusée après le QCM (code ${r.code}).`);
-  const s = sessionFrom(r, identifiant, ctx.uuid);
+  const s = { ...sessionFrom(r, identifiant, ctx.uuid), fa };
   await writeJson(SESSION_KEY, s);
   return { prenom: s.prenom };
 }
@@ -159,7 +175,7 @@ async function renew(s: EdSession): Promise<EdSession> {
     accesstoken: s.accessToken,
   }, { "X-Gtk": g.gtk, Cookie: g.cookie });
   if (r.code !== 200) throw new Error("Session ÉcoleDirecte expirée : reconnecte-toi dans Réglages.");
-  const next = sessionFrom(r, s.identifiant, s.uuid);
+  const next = { ...sessionFrom(r, s.identifiant, s.uuid), fa: s.fa };
   if (!next.accessToken) next.accessToken = s.accessToken;
   await writeJson(SESSION_KEY, next);
   return next;
@@ -169,9 +185,9 @@ async function call<T = any>(path: (id: number) => string, data: unknown): Promi
   let s = await readJson<EdSession>(SESSION_KEY);
   if (!s) throw new Error("ÉcoleDirecte n'est pas connecté.");
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await post<T>(path(s.accountId), data, { "X-Token": s.token });
+    const r = await post<T>(path(s.accountId), data, { "X-Token": s.token, "2FA-Token": s.token2fa ?? "" });
     if (r.code === 200) {
-      if (r.token && r.token !== s.token) await writeJson(SESSION_KEY, { ...s, token: r.token });
+      if (r.token && r.token !== s.token) await writeJson(SESSION_KEY, { ...s, token: r.token, token2fa: r.token2fa ?? s.token2fa });
       return r.data;
     }
     if (attempt === 0 && (r.code === 520 || r.code === 525 || r.code === 516)) {
