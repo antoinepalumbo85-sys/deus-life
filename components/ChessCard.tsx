@@ -6,7 +6,7 @@ export function ChessCard({ chess, error }: { chess: Chess | null; error?: strin
     return (
       <section className="card">
         <h2>Échecs</h2>
-        <p className="empty" style={{ marginTop: 14 }}>{error ?? "Relie ton pseudo chess.com dans Réglages pour suivre ton classement."}</p>
+        <p className="empty" style={{ marginTop: 14 }}>{error ? `chess.com ne répond pas pour l'instant (${error}). Nouvel essai dans quelques minutes.` : "Relie ton pseudo chess.com dans Réglages pour suivre ton classement."}</p>
       </section>
     );
   }

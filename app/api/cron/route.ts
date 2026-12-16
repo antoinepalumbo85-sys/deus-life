@@ -48,7 +48,7 @@ async function run() {
   const s = sessionFor(date, wd) ?? trainingPlan[wd];
   if (s) {
     const t = hm(s.time);
-    await once("seance", t - 45, t, `Séance à ${s.time} 🏃`, s.label, "/sport");
+    await once("seance", t - 45, t, `Séance à ${s.time} 🏃`, s.label, "/competences/course");
   }
 
   if (await isConnected()) {

@@ -166,3 +166,10 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 }
 @keyframes drawLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 svg .draw { stroke-dasharray: 1; animation: drawLine 1.4s cubic-bezier(.4,0,.2,1) .2s both; }
+
+/* Sous-menus de Compétences */
+.subtabs { display: flex; gap: 6px; padding: 6px; background: #fff; border-radius: 999px; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.subtabs::-webkit-scrollbar { display: none; }
+.subtabs a { padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--muted); white-space: nowrap; transition: background-color .25s ease, color .25s ease, transform .18s ease; -webkit-tap-highlight-color: transparent; }
+.subtabs a.on { background: var(--ink); color: var(--yellow); }
+.subtabs a:active { transform: scale(.94); }
