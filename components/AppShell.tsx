@@ -1,3 +1,4 @@
+import { Main } from "./Main";
 import { SideNav, TabBar } from "./Nav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -5,7 +6,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="page">
       <div className="shell">
         <SideNav />
-        <main className="main">{children}</main>
+        <Main>{children}</Main>
       </div>
       <TabBar />
     </div>

@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { AppShell } from "@/components/AppShell";
 import { EdConnect } from "@/components/EdConnect";
 import { isConnected } from "@/lib/ecoledirecte";
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export default async function Reglages({ searchParams }: { searchParams: Promise<{ strava?: string }> }) {
   const sp = await searchParams;
-  const [ed, strava] = await Promise.all([isConnected(), stravaConnected()]);
+  const [ed, strava, h] = await Promise.all([isConnected(), stravaConnected(), headers()]);
+  const origin = `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "deus-life.vercel.app"}`;
 
   return (
     <AppShell>
@@ -42,7 +44,7 @@ export default async function Reglages({ searchParams }: { searchParams: Promise
         <p className="hint" style={{ margin: "6px 0 12px" }}>Le sommeil est enregistré automatiquement quand ton mode Sommeil s'active et se désactive.</p>
         <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.5 }}>
           <li>Dans l'app Raccourcis, onglet Automatisation, crée une automatisation « Sommeil » → « Quand le mode Sommeil s'active », avec « Exécuter immédiatement ».</li>
-          <li>Ajoute l'action « Obtenir le contenu de l'URL » : <code>https://TON-APP.vercel.app/api/sleep?type=bed</code>, méthode POST, en-tête <code>x-deus-token</code> = ton jeton SHORTCUT_TOKEN.</li>
+          <li>Ajoute l'action « Obtenir le contenu de l'URL » : <code style={{ wordBreak: "break-all" }}>{origin}/api/sleep?type=bed</code>, méthode POST, en-tête <code>x-deus-token</code> = ton jeton SHORTCUT_TOKEN.</li>
           <li>Crée une deuxième automatisation « Quand le mode Sommeil se désactive » avec la même action, mais <code>type=wake</code>.</li>
         </ol>
       </section>

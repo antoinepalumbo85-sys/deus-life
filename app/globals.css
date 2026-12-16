@@ -106,3 +106,61 @@ button { font: inherit; cursor: pointer; }
   .tabbar .navlink { width: 48px; height: 48px; color: #fff; }
   .tabbar .navlink.on { background: var(--yellow); color: var(--ink); }
 }
+
+/* ---------- iPhone : finitions ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; }
+a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.field input { font-size: 16px; } /* évite le zoom auto de Safari */
+.field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(28,28,30,.08); }
+
+/* Bulles : positions de bureau, recalées sur iPhone. */
+.bub.b1 { width: 240px; height: 240px; right: 40px; top: 0; }
+.bub.b2 { width: 150px; height: 150px; right: 250px; top: 110px; }
+.bub.b3 { width: 116px; height: 116px; right: 280px; top: 0; }
+.bub.b2 small { padding: 0 14px; line-height: 1.25; }
+
+@media (max-width: 760px) {
+  html, body { background: var(--shell); }
+  .shell { padding-top: calc(20px + env(safe-area-inset-top)); padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+  .bubbles { min-height: 300px; margin-top: 12px; }
+  .bub.b1 { width: 200px; height: 200px; right: -6px; top: 0; }
+  .bub.b2 { width: 136px; height: 136px; left: 4px; right: auto; top: 150px; }
+  .bub.b3 { width: 104px; height: 104px; left: 20px; right: auto; top: 20px; }
+  .tabbar { box-shadow: 0 12px 30px rgba(28,28,30,.25); }
+}
+
+/* ---------- Animations ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+
+.main > *, .main > .row > * { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.main > *:nth-child(2), .main > .row:nth-child(2) > * { animation-delay: .05s; }
+.main > *:nth-child(3), .main > .row:nth-child(3) > * { animation-delay: .1s; }
+.main > *:nth-child(4), .main > .row:nth-child(4) > * { animation-delay: .15s; }
+.main > *:nth-child(n+5), .main > .row:nth-child(n+5) > * { animation-delay: .2s; }
+.main > .row > *:nth-child(2) { animation-delay: calc(.08s + .05s); }
+
+.bub { animation: pop .7s cubic-bezier(.3,1.4,.5,1) both, float 6s ease-in-out 1s infinite; }
+.bub.b2 { animation-delay: .12s, 1.6s; }
+.bub.b3 { animation-delay: .22s, 2.2s; }
+
+.bar > div { transform-origin: left; animation: grow .9s cubic-bezier(.2,.8,.2,1) .2s both; transition: width .5s ease; }
+.marks i { transition: background .3s ease; }
+.marks i.on { transform-origin: bottom; animation: growY .5s ease both; }
+
+.btn, .navlink, .chip, .list li, .habit, button { transition: transform .18s ease, background-color .25s ease, color .25s ease, opacity .2s ease, box-shadow .25s ease; }
+.btn:active, button:active, .navlink:active { transform: scale(.94); }
+.card { transition: transform .25s ease; }
+@media (hover: hover) { .btn:hover { filter: brightness(1.04); } .navlink:not(.on):hover { background: rgba(127,127,127,.12); } }
+.navlink.on svg { animation: pop .35s cubic-bezier(.3,1.4,.5,1); }
+
+.skel { background: linear-gradient(90deg, #ece7e0 25%, #f6f3ee 50%, #ece7e0 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--radius); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

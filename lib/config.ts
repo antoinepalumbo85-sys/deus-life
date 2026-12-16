@@ -41,10 +41,10 @@ const even: Record<number, Slot[]> = {
 
 // Plan sport type (lundi = 1 … dimanche = 7).
 export const trainingPlan: Record<number, { time: string; label: string; key?: boolean }> = {
-  1: { time: "17:15", label: "Footing facile 40 min" },
-  3: { time: "15:00", label: "Fractionné 6 × 400 m", key: true },
+  1: { time: "17:15", label: "Footing facile 35 à 40 min" },
+  3: { time: "15:00", label: "Fractionné 8 × 400 m", key: true },
   5: { time: "17:00", label: "Padel ou footing" },
-  7: { time: "09:30", label: "Sortie longue 9 km" },
+  7: { time: "09:30", label: "Sortie longue 7 à 9 km" },
 };
 
 export function isoWeek(d: Date) {

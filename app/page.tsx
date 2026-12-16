@@ -36,15 +36,15 @@ export default async function Home() {
         <section className="card sand f2" style={{ overflow: "hidden" }}>
           <h2>Ma journée<br />en un coup d'œil</h2>
           <div className="bubbles">
-            <div className="bub y" style={{ width: 240, height: 240, right: 40, top: 0 }}>
+            <div className="bub y b1">
               <strong style={{ fontSize: 26 }}>{sleep ? fmtDuration(sleep) : "–"}</strong>
               <small>{sleep ? "de sommeil" : "sommeil : active le Raccourci"}</small>
             </div>
-            <div className="bub c" style={{ width: 150, height: 150, right: 250, top: 110 }}>
+            <div className="bub c b2">
               <strong style={{ fontSize: 18 }}>{sport ? sport.time : "Repos"}</strong>
               <small>{sport ? sport.label : "pas de séance"}</small>
             </div>
-            <div className="bub k" style={{ width: 116, height: 116, right: 280, top: 0 }}>
+            <div className="bub k b3">
               <strong style={{ fontSize: 18 }}>{d.log.focusBlocks ?? 0} / 2</strong>
               <small style={{ color: "#C9C3BB" }}>blocs focus</small>
             </div>
