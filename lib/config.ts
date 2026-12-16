@@ -1,3 +1,4 @@
+import { sessionFor } from "./plan5k";
 // Réglages personnels de Juan, tirés du cadrage du projet (décembre 2026).
 
 export const goals = {
@@ -8,7 +9,7 @@ export const goals = {
   screensOff: "22:00",
   sleepTargetH: 8,
   runsPerWeek: 3,
-  weeklyKmTarget: 15,
+  weeklyKmTarget: 18,
   average: 16,
 };
 
@@ -61,7 +62,8 @@ export function agendaFor(d: Date): AgendaItem[] {
   const items: AgendaItem[] = [{ time: goals.wake, label: "Lever", kind: "routine" }];
   const school = (isoWeek(d) % 2 ? odd : even)[wd] ?? [];
   for (const s of school) items.push({ time: s.start, label: s.label, kind: "cours" });
-  const sport = trainingPlan[wd];
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const sport = sessionFor(iso, wd) ?? trainingPlan[wd];
   if (sport) items.push({ time: sport.time, label: sport.label, kind: "sport", key: sport.key });
   const lastClass = school.at(-1)?.end ?? "12:00";
   const focus = wd <= 5 ? (lastClass > "17:00" ? "18:30" : "17:30") : "10:30";

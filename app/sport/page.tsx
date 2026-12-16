@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { fmtClock, getDashboard } from "@/lib/data";
-import { goals, trainingPlan } from "@/lib/config";
+import { goals } from "@/lib/config";
+import { phases, planWeek, sessionFor, totalWeeks } from "@/lib/plan5k";
 
 export const dynamic = "force-dynamic";
 const DAYS = ["", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -10,6 +11,12 @@ export default async function Sport() {
   const { recordSecs, targetSecs, bonusSecs } = goals.fiveK;
   const startScale = 27 * 60;
   const progress = Math.max(0, Math.min(100, ((startScale - d.best5k) / (startScale - bonusSecs)) * 100));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const pw = planWeek(today);
+  // Semaine affichée : la semaine en cours, ou la première si le plan n'a pas commencé.
+  const ref = pw.started ? today : phases[0].start;
+  const shown = planWeek(ref);
+  const weekSessions = [1, 3, 7].map((wd) => sessionFor(ref, wd)).filter((x) => x !== null);
   const maxKm = Math.max(goals.weeklyKmTarget, ...d.weeks.map((w) => w.km));
 
   return (
@@ -31,15 +38,47 @@ export default async function Sport() {
         </section>
 
         <section className="card f1">
-          <h2 style={{ marginBottom: 14 }}>Plan de la semaine</h2>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+            <h2>{pw.started ? `Semaine ${shown.week} sur ${totalWeeks}` : "Le plan démarre le 21 déc."}</h2>
+            <span className="hint">{shown.phase.name}</span>
+          </div>
+          <p className="hint" style={{ marginTop: 4, marginBottom: 14 }}>
+            {shown.test ? "Semaine test : 5 km chrono dimanche." : shown.light ? "Semaine allégée : volume −30 %, on récupère." : shown.phase.focus}
+          </p>
           <ol className="list">
-            {Object.entries(trainingPlan).map(([wd, s]) => (
-              <li key={wd} className={s.key ? "key" : ""}><span className="t" style={{ fontWeight: 700, color: "var(--ink)" }}>{DAYS[Number(wd)]}</span><span>{s.label} · {s.time}</span></li>
+            {weekSessions.map((s) => (
+              <li key={s.wd} className={s.key ? "key" : ""} style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                <span><span style={{ fontWeight: 700, color: "var(--ink)" }}>{DAYS[s.wd]} {s.time}</span> · {s.label}</span>
+                <span className="hint">{s.detail}</span>
+              </li>
             ))}
           </ol>
-          <p className="hint" style={{ marginTop: 12 }}>Pas de fractionné le lendemain d'un padel intense.</p>
+          <p className="hint" style={{ marginTop: 12 }}>Vendredi : padel libre. Pas de fractionné le lendemain d'un padel intense.</p>
         </section>
       </div>
+
+      <section className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
+          <h2>Plan 5 km · sub 22</h2>
+          <span className="hint">{totalWeeks} semaines · 21 déc. 2026 → 4 juil. 2027 · 3 sorties par semaine</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginTop: 16 }}>
+          {phases.map((p, i) => {
+            const now = pw.started && !pw.finished && pw.phaseIndex === i;
+            const done = pw.finished || (pw.started && pw.phaseIndex > i);
+            return (
+              <div key={p.name} style={{ padding: 18, borderRadius: 20, background: now ? "var(--ink)" : "var(--shell)", color: now ? "#fff" : undefined, opacity: done ? 0.6 : 1 }}>
+                <p className="hint" style={{ color: now ? "var(--yellow)" : undefined }}>
+                  {now ? `En cours · semaine ${pw.weekInPhase}/${p.weeks}` : done ? "Terminée" : `${p.weeks} semaines · dès le ${new Date(p.start + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`}
+                </p>
+                <strong style={{ display: "block", fontSize: 17, marginTop: 4 }}>{p.name}</strong>
+                <p style={{ fontSize: 13, marginTop: 6, opacity: 0.8 }}>{p.focus}</p>
+                <p style={{ fontSize: 13, marginTop: 10 }}>Test : <strong style={{ color: now ? "var(--yellow)" : "var(--coral)" }}>{p.goal}</strong> · {p.weeklyKm}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="row">
         <section className="card f15">
