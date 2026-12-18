@@ -213,7 +213,11 @@ export type Grades = {
   subjects: SubjectAverage[];
   latest: { subject: string; title: string; date: string; value: string; outOf: string }[];
   all?: { key: string; subject: string; value: string; outOf: string }[];
+  details?: SubjectDetail[];
 };
+
+export type NoteDetail = { key: string; title: string; date: string; value: number; outOf: number; coef: number };
+export type SubjectDetail = { code: string; name: string; coef: number; notes: NoteDetail[] };
 
 const num = (v: unknown) => {
   if (v === null || v === undefined) return NaN;
@@ -273,6 +277,31 @@ export async function fetchGrades(): Promise<Grades> {
     .slice(0, 6)
     .map((n) => ({ subject: n.libelleMatiere, title: n.devoir, date: n.date, value: n.valeur, outOf: n.noteSur }));
 
+  // Détail des notes par matière, pour l'affichage et le simulateur.
+  const detailMap = new Map<string, SubjectDetail>();
+  for (const dsc of disciplines) {
+    if (dsc.groupeMatiere || !dsc.codeMatiere) continue;
+    detailMap.set(dsc.codeMatiere, { code: dsc.codeMatiere, name: dsc.discipline ?? dsc.codeMatiere, coef: subjectCoef.get(dsc.codeMatiere) ?? 1, notes: [] });
+  }
+  for (const n of notes) {
+    const v = num(n.valeur);
+    if (Number.isNaN(v)) continue;
+    const e: SubjectDetail = detailMap.get(n.codeMatiere) ?? { code: n.codeMatiere, name: n.libelleMatiere, coef: subjectCoef.get(n.codeMatiere) ?? 1, notes: [] };
+    e.name = n.libelleMatiere ?? e.name;
+    e.notes.push({
+      key: [n.id ?? "", n.codeMatiere, n.devoir, n.date, n.valeur].join("|"),
+      title: String(n.devoir ?? ""),
+      date: String(n.date ?? ""),
+      value: v,
+      outOf: num(n.noteSur) || 20,
+      coef: num(n.coef) > 0 ? num(n.coef) : 1,
+    });
+    detailMap.set(n.codeMatiere, e);
+  }
+  const details = [...detailMap.values()]
+    .map((x) => ({ ...x, notes: x.notes.sort((a, b) => b.date.localeCompare(a.date)) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+
   // Toutes les notes de la période, avec une clé stable, pour repérer les nouvelles.
   const all = notes.map((n) => ({
     key: [n.id ?? "", n.codeMatiere, n.devoir, n.date, n.valeur].join("|"),
@@ -281,7 +310,7 @@ export async function fetchGrades(): Promise<Grades> {
     outOf: String(n.noteSur ?? "20"),
   }));
 
-  return { period: current?.periode ?? "Période en cours", periodEnd: current?.dateFin, general, subjects, latest, all };
+  return { period: current?.periode ?? "Période en cours", periodEnd: current?.dateFin, general, subjects, latest, all, details };
 }
 
 // ---------- Devoirs ----------

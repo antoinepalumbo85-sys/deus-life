@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { FocusTimer } from "@/components/FocusTimer";
+import { GradeSimulator } from "@/components/GradeSimulator";
 import { fmtAvg, getDashboard } from "@/lib/data";
 import { goals, milestones } from "@/lib/config";
 
@@ -50,6 +51,8 @@ export default async function Etudes() {
           )}
         </section>
       </div>
+
+      {g?.details?.length ? <GradeSimulator details={g.details} /> : null}
 
       <div className="row">
         <section className="card sand f15">

@@ -46,7 +46,7 @@ export async function getDashboard() {
   const stravaOn = await stravaConnected();
 
   const [grades, homework, nights, activities, log] = await Promise.all([
-    edOn ? cached<Grades>("grades-v2", fetchGrades) : Promise.resolve({ value: null as Grades | null, error: undefined as string | undefined }),
+    edOn ? cached<Grades>("grades-v3", fetchGrades) : Promise.resolve({ value: null as Grades | null, error: undefined as string | undefined }),
     edOn ? cached<Homework[]>("homework", fetchHomework) : Promise.resolve({ value: null as Homework[] | null, error: undefined as string | undefined }),
     getNights(28),
     stravaOn ? cached<Activity[]>("activities", () => fetchActivities(60)) : Promise.resolve({ value: null as Activity[] | null, error: undefined as string | undefined }),

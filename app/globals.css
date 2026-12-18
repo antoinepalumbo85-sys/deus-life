@@ -173,3 +173,30 @@ svg .draw { stroke-dasharray: 1; animation: drawLine 1.4s cubic-bezier(.4,0,.2,1
 .subtabs a { padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--muted); white-space: nowrap; transition: background-color .25s ease, color .25s ease, transform .18s ease; -webkit-tap-highlight-color: transparent; }
 .subtabs a.on { background: var(--ink); color: var(--yellow); }
 .subtabs a:active { transform: scale(.94); }
+
+/* Simulateur de notes */
+.simgen { display: flex; align-items: center; gap: 14px; background: var(--shell); border-radius: 20px; padding: 10px 16px; }
+.simgen strong { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.simgen .hint { font-size: 12px; }
+.delta { font-size: 13px; font-weight: 800; }
+.subj { background: var(--shell); border-radius: 18px; overflow: hidden; }
+.subj-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: none; border: 0; color: var(--ink); font-size: 14px; }
+.subj-head:active { transform: none; background: rgba(0,0,0,.03); }
+.chev { font-size: 20px; line-height: 1; color: var(--muted); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.subj.open .chev { transform: rotate(90deg); }
+.subj-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1); }
+.subj.open .subj-body { grid-template-rows: 1fr; }
+.subj-body > div { overflow: hidden; padding: 0 12px; }
+.subj.open .subj-body > div { padding-bottom: 12px; }
+.subj-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 2px 4px 10px; }
+.dotmark { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); margin-left: 8px; vertical-align: middle; }
+.note { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border-radius: 14px; padding: 10px 12px; margin-top: 6px; font-size: 14px; animation: rise .35s ease both; }
+.note.edited, .note.added { background: var(--yellow-soft); }
+.note-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 140px; }
+.note-v { display: flex; align-items: center; gap: 6px; }
+.num, .txt { height: 36px; border-radius: 10px; border: 1px solid var(--track); background: #fff; font: inherit; font-size: 16px; font-weight: 700; text-align: center; padding: 0 4px; color: var(--ink); }
+.txt { text-align: left; padding: 0 10px; font-weight: 600; width: 100%; }
+.num:focus, .txt:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(28,28,30,.08); }
+.x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 13px; }
+.x:active { background: rgba(0,0,0,.06); }
+.link { background: none; border: 0; padding: 0; color: var(--ink); font-weight: 700; text-decoration: underline; font-size: 12px; }
