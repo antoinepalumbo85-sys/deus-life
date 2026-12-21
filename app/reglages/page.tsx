@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { AppShell } from "@/components/AppShell";
 import { ChessUser } from "@/components/ChessUser";
 import { getChessUser } from "@/lib/chess";
+import { CopyField } from "@/components/CopyField";
+import { shortcutToken } from "@/lib/sleep";
 import { PushToggle } from "@/components/PushToggle";
 import { EdConnect } from "@/components/EdConnect";
 import { isConnected } from "@/lib/ecoledirecte";
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Reglages({ searchParams }: { searchParams: Promise<{ strava?: string }> }) {
   const sp = await searchParams;
-  const [ed, strava, h, chessUser] = await Promise.all([isConnected(), stravaConnected(), headers(), getChessUser()]);
+  const [ed, strava, h, chessUser, token] = await Promise.all([isConnected(), stravaConnected(), headers(), getChessUser(), shortcutToken()]);
   const origin = `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "deus-life.vercel.app"}`;
 
   return (
@@ -50,18 +52,23 @@ export default async function Reglages({ searchParams }: { searchParams: Promise
 
       <section className="card">
         <h2>Notifications</h2>
-        <p className="hint" style={{ margin: "6px 0 16px" }}>22:00 coupe les écrans · 22:30 au lit · séance 30 min avant · nouvelle note · devoirs pour demain (18:00).</p>
+        <p className="hint" style={{ margin: "6px 0 16px" }}>22:00 coupe les écrans · 22:30 au lit · séance 30 à 45 min avant · nouvelle note · devoirs pour demain (18:00).</p>
         <PushToggle />
       </section>
 
       <section className="card">
-        <h2>Raccourci Sommeil (iPhone)</h2>
-        <p className="hint" style={{ margin: "6px 0 12px" }}>Le sommeil est enregistré automatiquement quand ton mode Sommeil s'active et se désactive.</p>
-        <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.5 }}>
-          <li>Dans l'app Raccourcis, onglet Automatisation, crée une automatisation « Sommeil » → « Quand le mode Sommeil s'active », avec « Exécuter immédiatement ».</li>
-          <li>Ajoute l'action « Obtenir le contenu de l'URL » : <code style={{ wordBreak: "break-all" }}>{origin}/api/sleep?type=bed</code>, méthode POST, en-tête <code>x-deus-token</code> = ton jeton SHORTCUT_TOKEN.</li>
-          <li>Crée une deuxième automatisation « Quand le mode Sommeil se désactive » avec la même action, mais <code>type=wake</code>.</li>
+        <h2>Raccourci Sommeil (iPhone, facultatif)</h2>
+        <p className="hint" style={{ margin: "6px 0 12px" }}>Sans Raccourci, utilise les boutons « Je me couche / Je me lève » dans Routines. Avec, c'est automatique quand le mode Sommeil s'active et se désactive.</p>
+        <ol style={{ margin: "0 0 12px", paddingLeft: 20, display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.5 }}>
+          <li>App Raccourcis, onglet <strong>Automatisation</strong>, bouton +, puis <strong>Sommeil</strong> (ou <strong>Concentration</strong> › Sommeil). Coche « Lorsque le mode Sommeil commence » et choisis <strong>Exécuter immédiatement</strong>.</li>
+          <li>Nouvelle automatisation vide › Ajouter une action › <strong>Obtenir le contenu de l'URL</strong>. Colle l'adresse « Coucher » ci-dessous. Rien d'autre à régler.</li>
+          <li>Refais pareil avec « Lorsque le mode Sommeil se termine » et l'adresse « Lever ».</li>
+          <li>Pour tester : appuie sur ▶︎ dans l'automatisation, puis regarde Routines.</li>
         </ol>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <CopyField label="Coucher" value={`${origin}/api/sleep?type=bed&token=${token}`} />
+          <CopyField label="Lever" value={`${origin}/api/sleep?type=wake&token=${token}`} />
+        </div>
       </section>
     </AppShell>
   );

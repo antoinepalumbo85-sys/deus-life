@@ -200,3 +200,16 @@ svg .draw { stroke-dasharray: 1; animation: drawLine 1.4s cubic-bezier(.4,0,.2,1
 .x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 13px; }
 .x:active { background: rgba(0,0,0,.06); }
 .link { background: none; border: 0; padding: 0; color: var(--ink); font-weight: 700; text-decoration: underline; font-size: 12px; }
+
+/* Eau */
+.water { display: flex; align-items: center; gap: 12px; background: #e9f3fb; border-radius: 20px; padding: 10px; }
+.wbtn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; font-size: 20px; font-weight: 800; color: var(--ink); }
+.wbtn.plus { width: 64px; border-radius: 24px; background: var(--ink); color: #fff; font-size: 16px; }
+.wbtn:disabled { opacity: .35; }
+.glasses { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.glasses i { width: 10px; height: 14px; border-radius: 3px 3px 5px 5px; background: #cfe1ef; transition: background .3s ease, transform .3s cubic-bezier(.3,1.4,.5,1); }
+.glasses i.on { background: #3b8fd4; transform: scaleY(1.1); }
+.sleepform { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; background: #2C2C2F; border-radius: 20px; padding: 14px; animation: rise .35s ease both; }
+.sleepform label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted-dark); flex: 1 1 110px; }
+.sleepform input { height: 44px; border-radius: 12px; border: 0; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 700; background: #fff; color: var(--ink); min-width: 0; -webkit-appearance: none; }
+.copyf { background: var(--shell); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }

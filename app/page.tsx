@@ -87,7 +87,7 @@ export default async function Home() {
         </section>
 
         <section className="card f1">
-          <h2 style={{ marginBottom: 14 }}>En 1 tap</h2>
+          <h2 style={{ marginBottom: 14 }}>Mes habitudes du jour</h2>
           <QuickLog initial={d.log} />
         </section>
       </div>

@@ -3,7 +3,7 @@ import { readJson, writeJson } from "./store";
 import { fetchGrades, fetchHomework, isConnected, type Grades, type Homework } from "./ecoledirecte";
 import { fetchActivities, stravaConnected, type Activity } from "./strava";
 import { getNights, type Night } from "./sleep";
-import { getLog, today, type Log } from "./log";
+import { WATER_GOAL, getLog, today, type Log } from "./log";
 import { agendaFor, goals, milestones } from "./config";
 
 const TTL_MS = 30 * 60 * 1000;
@@ -135,8 +135,8 @@ function habitStats(log: Log, nights: Night[], now: Date) {
     const x = new Date(now.getTime() - i * 864e5);
     days.push(new Intl.DateTimeFormat("en-CA").format(x));
   }
-  const focusOk = days.map((k) => (log[k]?.focusBlocks ?? 0) >= 2);
-  const shower = days.map((k) => Boolean(log[k]?.shower));
+  const flag = (k: "reading" | "stretch" | "screens") => days.map((d) => Boolean(log[d]?.[k]));
+  const water = days.map((k) => (log[k]?.water ?? 0) >= WATER_GOAL);
   const sleepOk = days.map((k) => {
     const s = nights.find((x) => x.date === k)?.sleepSecs;
     return s ? s >= 7.5 * 3600 : false;
@@ -149,8 +149,10 @@ function habitStats(log: Log, nights: Night[], now: Date) {
     total: marks.length,
   });
   return [
-    mk("Dormir 7 h 30 ou plus", "Raccourci iPhone, mode Sommeil", sleepOk),
-    mk("2 blocs focus le soir", "Minuteur de l'app", focusOk),
-    mk("Douche froide", "1 tap sur l'accueil", shower),
+    mk("Lecture", "1 tap sur l'accueil", flag("reading")),
+    mk("Étirements", "1 tap sur l'accueil", flag("stretch")),
+    mk("Écrans coupés à 22h", "1 tap sur l'accueil", flag("screens")),
+    mk(`Hydratation · ${WATER_GOAL} verres`, "+1 verre sur l'accueil", water),
+    mk("Dormir 7 h 30 ou plus", "Boutons sommeil ou Raccourci", sleepOk),
   ];
 }

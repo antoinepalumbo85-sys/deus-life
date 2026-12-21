@@ -4,7 +4,8 @@ import { getLog, today, updateToday } from "@/lib/log";
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const patch: Record<string, unknown> = {};
-  if (typeof body.shower === "boolean") patch.shower = body.shower;
+  for (const k of ["shower", "reading", "stretch", "screens"]) if (typeof body[k] === "boolean") patch[k] = body[k];
+  if (typeof body.water === "number") patch.water = Math.max(0, Math.min(20, Math.round(body.water)));
   for (const k of ["mood", "energy"]) {
     const v = Number(body[k]);
     if (v >= 1 && v <= 5) patch[k] = v;

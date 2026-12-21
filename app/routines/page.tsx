@@ -2,11 +2,13 @@ import { AppShell } from "@/components/AppShell";
 import { HabitRow } from "@/components/HabitRow";
 import { fmtDuration, getDashboard } from "@/lib/data";
 import { goals } from "@/lib/config";
+import { SleepLog } from "@/components/SleepLog";
+import { pendingBed } from "@/lib/sleep";
 
 export const dynamic = "force-dynamic";
 
 export default async function Routines() {
-  const d = await getDashboard();
+  const [d, pending] = await Promise.all([getDashboard(), pendingBed()]);
   const last = d.sleep.lastNight;
   const series = d.sleep.series;
   const maxH = 10;
@@ -21,15 +23,16 @@ export default async function Routines() {
         <section className="card dark f15">
           <h2>Fenêtre de sommeil</h2>
           <div style={{ display: "flex", gap: 36, flexWrap: "wrap", marginTop: 18 }}>
-            <div><p className="hint">Dernière nuit</p><strong className="big">{last ? fmtDuration(last.sleepSecs) : "–"}</strong><p className="hint">{last ? `${last.bed} → ${last.wake}` : "en attente du Raccourci"}</p></div>
+            <div><p className="hint">Dernière nuit</p><strong className="big">{last ? fmtDuration(last.sleepSecs) : "–"}</strong><p className="hint">{last ? `${last.bed} → ${last.wake}` : "pas encore de nuit enregistrée"}</p></div>
             <div><p className="hint">Moyenne 7 jours</p><strong className="big">{d.sleep.avg7 ? fmtDuration(d.sleep.avg7) : "–"}</strong></div>
             <div><p className="hint" style={{ color: "var(--yellow)" }}>Objectif</p><strong className="big" style={{ color: "var(--yellow)" }}>{goals.sleepTargetH} h</strong><p className="hint">{goals.bedtimeTarget} → {goals.wake}</p></div>
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 120, marginTop: 24 }} aria-label="Heures de sommeil des 14 dernières nuits">
             {series.length ? series.map((n) => (
               <div key={n.date} title={`${n.date} : ${fmtDuration(n.sleepSecs)}`} style={{ flex: 1, height: `${(n.sleepSecs / 3600 / maxH) * 100}%`, borderRadius: 8, background: n.sleepSecs >= goals.sleepTargetH * 3600 ? "var(--yellow)" : "#3A3A3D" }} />
-            )) : <p className="empty" style={{ width: "100%" }}>Les nuits s'afficheront ici dès que le Raccourci Sommeil sera actif (Réglages).</p>}
+            )) : <p className="empty" style={{ width: "100%" }}>Tes nuits s'afficheront ici : boutons ci-dessous, ou Raccourci (Réglages).</p>}
           </div>
+          <SleepLog pendingSince={pending} today={d.today} />
           <p style={{ fontSize: 14, marginTop: 18, color: "#E7E1D8" }}>Plan : avancer le coucher de 15 min toutes les 2 semaines, de {goals.bedtimeNow} jusqu'à {goals.bedtimeTarget}.</p>
         </section>
 
