@@ -28,6 +28,18 @@ export function HomeworkList({ items, today }: { items: HomeworkDetail[]; today:
     }
   }
 
+  async function share() {
+    const text = dates.map((date) => {
+      const { base } = dayLabel(date, today);
+      const lines = list.filter((h) => h.date === date).map((h) => `${h.done ? "✓" : "•"} ${h.subject}${h.isTest ? " (CONTRÔLE)" : ""}${h.content ? ` : ${h.content.replace(/\n+/g, " ")}` : ""}`);
+      return `${base}\n${lines.join("\n")}`;
+    }).join("\n\n");
+    try {
+      if (navigator.share) await navigator.share({ title: "Mes devoirs", text });
+      else { await navigator.clipboard.writeText(text); setErr("Liste copiée ✓"); }
+    } catch {}
+  }
+
   if (!list.length) return <section className="card"><p className="empty">Aucun devoir à venir sur ÉcoleDirecte. 🎉</p></section>;
 
   return (
@@ -36,6 +48,7 @@ export function HomeworkList({ items, today }: { items: HomeworkDetail[]; today:
         <div className="tile yellow f1" style={{ display: "flex", alignItems: "baseline", gap: 10 }}><strong style={{ fontSize: 40 }}>{todo}</strong><span style={{ fontWeight: 700 }}>à faire</span></div>
         <div className="tile f1" style={{ display: "flex", alignItems: "baseline", gap: 10, background: "#fff" }}><strong style={{ fontSize: 40, color: "var(--coral)" }}>{tests}</strong><span style={{ fontWeight: 700 }}>contrôle{tests > 1 ? "s" : ""} prévu{tests > 1 ? "s" : ""}</span></div>
       </div>
+      <button className="btn dark" style={{ width: "fit-content" }} onClick={share}>Partager / copier la liste</button>
       {err && <p className="err">{err}</p>}
       {dates.map((date) => {
         const { base, rel } = dayLabel(date, today);
