@@ -4,7 +4,7 @@ import { fetchGrades, fetchHomework, isConnected, type Grades, type Homework } f
 import { fetchActivities, stravaConnected, type Activity } from "./strava";
 import { getNights, type Night } from "./sleep";
 import { WATER_GOAL, getLog, today, type Log } from "./log";
-import { agendaFor, goals, milestones } from "./config";
+import { agendaFor, goals, holidayOn, milestones } from "./config";
 
 const TTL_MS = 30 * 60 * 1000;
 
@@ -99,6 +99,8 @@ export async function getDashboard() {
     log: log[d] ?? {},
     score,
     agenda: agendaFor(now),
+    agendaTomorrow: agendaFor(new Date(now.getTime() + 864e5)),
+    holiday: holidayOn(d),
     next: { ...next, days: daysToNext },
   };
 }

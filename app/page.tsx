@@ -3,13 +3,13 @@ import { AppShell } from "@/components/AppShell";
 import { QuickLog } from "@/components/QuickLog";
 import { HabitRow } from "@/components/HabitRow";
 import { fmtAvg, fmtClock, fmtDuration, getDashboard } from "@/lib/data";
-import { goals } from "@/lib/config";
+import { goals, holidayOn, isoDate } from "@/lib/config";
+import { DayTimeline } from "@/components/DayTimeline";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const d = await getDashboard();
-  const nowHM = d.now.toTimeString().slice(0, 5);
   const dateLabel = d.now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const sleep = d.sleep.lastNight?.sleepSecs;
   const sport = d.agenda.find((a) => a.kind === "sport");
@@ -66,16 +66,10 @@ export default async function Home() {
       </div>
 
       <div className="row">
-        <section className="card f1">
-          <h2 style={{ marginBottom: 16 }}>Aujourd'hui</h2>
-          <ol className="list">
-            {d.agenda.map((a, i) => (
-              <li key={i} className={`${a.key ? "key" : ""} ${a.time < nowHM ? "past" : ""}`}>
-                <span className="t">{a.time}</span><span>{a.label}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <DayTimeline days={[
+          { label: "Aujourd'hui", items: d.agenda, holiday: d.holiday },
+          { label: "Demain", items: d.agendaTomorrow, holiday: holidayOn(isoDate(new Date(d.now.getTime() + 864e5))) },
+        ]} />
 
         <section className="card f1" style={{ display: "flex", flexDirection: "column", gap: 16, justifyContent: "space-between" }}>
           <div><h2>Prochaine échéance</h2><p className="hint" style={{ marginTop: 4 }}>{d.next.label} · {d.next.note}</p></div>
@@ -83,7 +77,7 @@ export default async function Home() {
             <strong style={{ fontSize: 64, fontWeight: 800, letterSpacing: "-0.04em" }}>{d.next.days}</strong>
             <span style={{ fontWeight: 600 }}>jours</span>
           </div>
-          <Link href="/etudes" className="btn ghost" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Voir la route vers Fermat</Link>
+          <Link href="/scolarite" className="btn ghost" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Voir la route vers Fermat</Link>
         </section>
 
         <section className="card f1">

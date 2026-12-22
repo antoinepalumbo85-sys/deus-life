@@ -5,7 +5,7 @@ import { IconGear, IconHome, IconMoon, IconSkills, IconStudy, Logo } from "./Ico
 
 const items = [
   { href: "/", label: "Accueil", Icon: IconHome },
-  { href: "/etudes", label: "Études", Icon: IconStudy },
+  { href: "/scolarite", label: "Scolarité", Icon: IconStudy },
   { href: "/competences", label: "Compétences", Icon: IconSkills },
   { href: "/routines", label: "Routines", Icon: IconMoon },
 ];

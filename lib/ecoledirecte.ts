@@ -327,3 +327,57 @@ export async function fetchHomework(): Promise<Homework[]> {
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
+
+// ---------- Devoirs détaillés (contenu) ----------
+
+export type HomeworkDetail = Homework & { id: string; content: string; givenOn?: string };
+
+const stripHtml = (html: string) =>
+  html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+/** Devoirs à venir avec leur contenu (un appel par jour, 10 jours au plus). */
+export async function fetchHomeworkDetails(): Promise<HomeworkDetail[]> {
+  const list = await fetchHomework();
+  const dates = [...new Set(list.map((h) => h.date))].sort().slice(0, 10);
+  const out: HomeworkDetail[] = [];
+  for (const date of dates) {
+    try {
+      const d = await call<any>((id) => `/Eleves/${id}/cahierdetexte/${date}.awp?verbe=get`, {});
+      for (const mt of d?.matieres ?? []) {
+        const af = mt.aFaire;
+        if (!af) continue;
+        out.push({
+          id: String(af.idDevoir ?? `${date}-${mt.codeMatiere}`),
+          date,
+          subject: mt.matiere,
+          isTest: Boolean(mt.interrogation),
+          done: Boolean(af.effectue),
+          content: af.contenu ? stripHtml(b64decode(af.contenu)) : "",
+          givenOn: af.donneLe,
+        });
+      }
+    } catch {
+      for (const h of list.filter((x) => x.date === date)) out.push({ ...h, id: `${date}-${h.subject}`, content: "" });
+    }
+  }
+  return out;
+}
+
+/** Coche ou décoche un devoir comme fait, sur ÉcoleDirecte. */
+export async function setHomeworkDone(id: string, done: boolean) {
+  await call((accId) => `/Eleves/${accId}/cahierdetexte.awp?verbe=put`, {
+    idDevoirsEffectues: done ? [Number(id)] : [],
+    idDevoirsNonEffectues: done ? [] : [Number(id)],
+  });
+}

@@ -20,7 +20,7 @@ export const milestones = [
   { date: "2027-06-01", label: "Premières réponses", note: "Rentrée en prépa en septembre" },
 ];
 
-type Slot = { start: string; end: string; label: string };
+export type Slot = { start: string; end: string; label: string };
 
 // Emploi du temps relevé sur ÉcoleDirecte : deux semaines qui alternent.
 // Semaine « impaire » = type de la semaine du 16 nov. 2026, « paire » = type du 23 nov.
@@ -55,19 +55,67 @@ export function isoWeek(d: Date) {
   return Math.ceil(((t.getTime() - y.getTime()) / 864e5 + 1) / 7);
 }
 
-export type AgendaItem = { time: string; label: string; kind: "routine" | "cours" | "sport" | "travail"; key?: boolean };
+// Vacances scolaires (académie de Toulouse, zone C). Pas de cours affichés pendant ces dates.
+export const holidays = [
+  { start: "2026-12-19", end: "2027-01-03", label: "Vacances de Noël", back: "2027-01-04" },
+];
+
+export const isoDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function holidayOn(iso: string) {
+  return holidays.find((h) => h.start <= iso && iso <= h.end) ?? null;
+}
+
+/** Cours d'un jour donné (vide le week-end et pendant les vacances). */
+export function classesOn(d: Date): Slot[] {
+  if (holidayOn(isoDate(d))) return [];
+  const wd = d.getDay() || 7;
+  return (isoWeek(d) % 2 ? odd : even)[wd] ?? [];
+}
+
+/** Emploi du temps de la semaine qui contient `d` (lundi = 1 … vendredi = 5). */
+export function weekTimetable(d: Date): Record<number, Slot[]> {
+  return isoWeek(d) % 2 ? odd : even;
+}
+
+export type AgendaItem = {
+  time: string;
+  end?: string; // absent = repère ponctuel (lever, coucher…)
+  label: string;
+  kind: "routine" | "cours" | "sport" | "travail";
+  key?: boolean;
+  detail?: string;
+};
+
+const addMin = (t: string, m: number) => {
+  const x = Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + m;
+  return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+};
 
 export function agendaFor(d: Date): AgendaItem[] {
   const wd = d.getDay() || 7;
+  const iso = isoDate(d);
+  const off = wd >= 6 || Boolean(holidayOn(iso));
   const items: AgendaItem[] = [{ time: goals.wake, label: "Lever", kind: "routine" }];
-  const school = (isoWeek(d) % 2 ? odd : even)[wd] ?? [];
-  for (const s of school) items.push({ time: s.start, label: s.label, kind: "cours" });
-  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const school = classesOn(d);
+  for (const s of school) items.push({ time: s.start, end: s.end, label: s.label, kind: "cours" });
+
   const sport = sessionFor(iso, wd) ?? trainingPlan[wd];
-  if (sport) items.push({ time: sport.time, label: sport.label, kind: "sport", key: sport.key });
+  if (sport) {
+    const long = /longue|test/i.test(sport.label) || sport.key;
+    items.push({ time: sport.time, end: addMin(sport.time, long ? 75 : 50), label: sport.label, kind: "sport", key: sport.key, detail: "detail" in sport ? (sport as { detail?: string }).detail : undefined });
+  }
+
+  // 2 blocs focus de 45 min : le soir en semaine, le matin le week-end et en vacances.
   const lastClass = school.at(-1)?.end ?? "12:00";
-  const focus = wd <= 5 ? (lastClass > "17:00" ? "18:30" : "17:30") : "10:30";
-  items.push({ time: focus, label: "Bloc focus 45 min", kind: "travail" });
+  const f1 = off ? "09:30" : lastClass > "17:00" ? "18:30" : "17:30";
+  let first = f1;
+  if (!off && sport && sport.time >= "17:00" && sport.time < "19:30") first = addMin(sport.time, 75);
+  const f2 = addMin(first, 55);
+  items.push({ time: first, end: addMin(first, 45), label: off ? "Révisions · bloc 1" : "Bloc focus 1", kind: "travail" });
+  items.push({ time: f2, end: addMin(f2, 45), label: off ? "Révisions · bloc 2" : "Bloc focus 2", kind: "travail" });
+
   items.push({ time: goals.screensOff, label: "Coupure des écrans", kind: "routine" });
   items.push({ time: goals.bedtimeNow, label: "Coucher", kind: "routine" });
   return items.sort((a, b) => a.time.localeCompare(b.time));

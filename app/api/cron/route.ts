@@ -62,7 +62,7 @@ async function run() {
           const seen = new Set(st.grades);
           const fresh = all.filter((n) => !seen.has(n.key));
           for (const n of fresh.slice(0, 3)) {
-            await sendAll(`Nouvelle note en ${n.subject}`, `${n.value}/${n.outOf}${g.general !== null ? ` · moyenne ${g.general.toLocaleString("fr-FR")}` : ""}`, "/etudes");
+            await sendAll(`Nouvelle note en ${n.subject}`, `${n.value}/${n.outOf}${g.general !== null ? ` · moyenne ${g.general.toLocaleString("fr-FR")}` : ""}`, "/scolarite");
             out.push("note");
           }
         }
@@ -77,7 +77,7 @@ async function run() {
         if (todo.length) {
           const tests = todo.filter((h) => h.isTest).length;
           const subjects = [...new Set(todo.map((h) => h.subject))].join(", ");
-          await sendAll(`${todo.length} devoir${todo.length > 1 ? "s" : ""} pour demain${tests ? ` dont ${tests} contrôle${tests > 1 ? "s" : ""}` : ""}`, subjects, "/etudes");
+          await sendAll(`${todo.length} devoir${todo.length > 1 ? "s" : ""} pour demain${tests ? ` dont ${tests} contrôle${tests > 1 ? "s" : ""}` : ""}`, subjects, "/scolarite/devoirs");
           out.push("devoirs");
         }
         st.sent[`${date}:devoirs`] = date;
