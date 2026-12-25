@@ -26,11 +26,11 @@ export function QuickLog({ initial, waterGoal = 8 }: { initial: DayLog; waterGoa
   const water = log.water ?? 0;
 
   const scale = (key: "mood" | "energy", label: string) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <span style={{ fontSize: 14, fontWeight: 600, width: 64 }}>{label}</span>
+    <div className="scale">
+      <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} aria-label={`${label} ${n} sur 5`} aria-pressed={log[key] === n} onClick={() => update({ [key]: n })}
-          style={{ width: 40, height: 40, borderRadius: "50%", border: 0, fontWeight: 700, background: log[key] === n ? "var(--ink)" : "var(--shell)", color: log[key] === n ? "var(--yellow)" : "var(--ink)" }}
+          style={{ background: log[key] === n ? "var(--ink)" : "var(--shell)", color: log[key] === n ? "var(--yellow)" : "var(--ink)" }}
         >{n}</button>
       ))}
     </div>
@@ -46,10 +46,10 @@ export function QuickLog({ initial, waterGoal = 8 }: { initial: DayLog; waterGoa
         </div>
         <button className="wbtn plus" aria-label="Ajouter un verre d'eau" onClick={() => update({ water: water + 1 })}>+1</button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
+      <div className="toggles">
         {TOGGLES.map(({ k, label, icon }) => (
-          <button key={k} className={`btn ${log[k] ? "yellow" : "ghost"}`} style={{ height: 48, padding: "0 12px", fontSize: 14 }} aria-pressed={Boolean(log[k])}
-            onClick={() => update({ [k]: !log[k] })}>{log[k] ? "✓ " : `${icon} `}{label}</button>
+          <button key={k} className={`btn ${log[k] ? "yellow" : "ghost"}`} aria-pressed={Boolean(log[k])}
+            onClick={() => update({ [k]: !log[k] })}>{log[k] ? "✓\u00a0" : `${icon}\u00a0`}{label}</button>
         ))}
       </div>
       {scale("mood", "Humeur")}

@@ -32,8 +32,8 @@ export default async function Home() {
         <p className="err">Certaines données n'ont pas pu être mises à jour : {d.errors.join(" · ")}</p>
       )}
 
-      <div className="row">
-        <section className="card sand f2" style={{ overflow: "hidden" }}>
+      <div className="home">
+        <section className="card sand a-bub" style={{ overflow: "hidden" }}>
           <h2>Ma journée<br />en un coup d'œil</h2>
           <div className="bubbles">
             <div className="bub y b1">
@@ -51,7 +51,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="card dark f13">
+        <section className="card dark a-over" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
           <h2 style={{ marginBottom: 20 }}>Vue d'ensemble</h2>
           <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div><strong className="big">{fmtAvg(d.grades?.general ?? goals.average)}</strong><p className="hint">moyenne {d.grades ? "générale" : "(à connecter)"}</p></div>
@@ -63,31 +63,26 @@ export default async function Home() {
             <div className="tile yellow" style={{ flex: 1, textAlign: "center" }}><strong style={{ fontSize: 24 }}>{d.weeks.at(-1)?.runs ?? 0}/{goals.runsPerWeek}</strong><p style={{ fontSize: 12 }}>sorties cette sem.</p></div>
           </div>
         </section>
-      </div>
-
-      <div className="row">
-        <DayTimeline days={[
+        <DayTimeline className="a-plan" days={[
           { label: "Aujourd'hui", items: d.agenda, holiday: d.holiday },
           { label: "Demain", items: d.agendaTomorrow, holiday: holidayOn(isoDate(new Date(d.now.getTime() + 864e5))) },
         ]} />
 
-        <section className="card f1" style={{ display: "flex", flexDirection: "column", gap: 16, justifyContent: "space-between" }}>
-          <div><h2>Prochaine échéance</h2><p className="hint" style={{ marginTop: 4 }}>{d.next.label} · {d.next.note}</p></div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <strong style={{ fontSize: 64, fontWeight: 800, letterSpacing: "-0.04em" }}>{d.next.days}</strong>
-            <span style={{ fontWeight: 600 }}>jours</span>
+        <section className="card a-ech" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h2>Prochaine échéance</h2>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+            <strong style={{ fontSize: 64, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{d.next.days}</strong>
+            <span style={{ fontWeight: 700 }}>jours</span>
           </div>
+          <p className="hint">{d.next.label} · {d.next.note}</p>
           <Link href="/scolarite" className="btn ghost" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Voir la route vers Fermat</Link>
         </section>
 
-        <section className="card f1">
+        <section className="card a-hab">
           <h2 style={{ marginBottom: 14 }}>Mes habitudes du jour</h2>
           <QuickLog initial={d.log} />
         </section>
-      </div>
-
-      <div className="row">
-        <section className="card f15">
+        <section className="card a-rout">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <h2>Mes routines · 14 jours</h2>
             <Link href="/routines" style={{ fontWeight: 700, fontSize: 14 }}>Tout voir →</Link>
@@ -96,7 +91,7 @@ export default async function Home() {
             {d.habits.map((h) => <HabitRow key={h.name} h={h} />)}
           </div>
         </section>
-        <section className="card f1">
+        <section className="card a-todo">
           <h2 style={{ marginBottom: 14 }}>À faire</h2>
           {d.homework.length ? (
             <ol className="list">

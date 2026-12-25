@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { RefreshButton } from "./Shortcuts";
 import { IconGear, IconHome, IconMoon, IconSkills, IconStudy, Logo } from "./Icons";
 
 const items = [
@@ -16,13 +17,15 @@ export function SideNav() {
     <nav className="side" aria-label="Navigation principale">
       <div className="brand"><Logo /><span>Deus</span></div>
       <div className="pill">
-        {items.map(({ href, label, Icon }) => (
-          <Link key={href} href={href} aria-label={label} className={`navlink ${(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}`}><Icon /></Link>
+        {items.map(({ href, label, Icon }, i) => (
+          <Link key={href} href={href} aria-label={label} title={`${label} (${i + 1})`} className={`navlink ${(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}`}><Icon /></Link>
         ))}
       </div>
       <div className="pill">
-        <Link href="/reglages" aria-label="Réglages et connexions" className={`navlink ${path === "/reglages" ? "on" : ""}`}><IconGear /></Link>
+        <Link href="/reglages" aria-label="Réglages et connexions" title="Réglages (5)" className={`navlink ${path === "/reglages" ? "on" : ""}`}><IconGear /></Link>
       </div>
+      <div className="pill"><RefreshButton /></div>
+      <p className="hint" style={{ fontSize: 11, textAlign: "center", color: "var(--muted)", marginTop: "auto" }}><kbd>?</kbd><br />raccourcis</p>
     </nav>
   );
 }

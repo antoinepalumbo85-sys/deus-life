@@ -24,7 +24,7 @@ function nowParis() {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date());
 }
 
-export function DayTimeline({ days }: { days: Day[] }) {
+export function DayTimeline({ days, className = "" }: { days: Day[]; className?: string }) {
   const [idx, setIdx] = useState(0);
   const [now, setNow] = useState<string | null>(null);
   useEffect(() => {
@@ -92,7 +92,7 @@ export function DayTimeline({ days }: { days: Day[] }) {
   if (!nowPlaced) placeNow("end");
 
   return (
-    <section className="card tl-card f13">
+    <section className={`card tl-card ${className}`}>
       <div className="tl-head">
         <h2>Planning</h2>
         <div className="seg" role="tablist">

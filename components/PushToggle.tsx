@@ -56,7 +56,10 @@ export function PushToggle() {
   if (state === "loading") return <p className="hint">Vérification…</p>;
   if (state === "install") return <p className="empty">Sur iPhone, ajoute d'abord l'app à l'écran d'accueil (Safari, Partager, « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône.</p>;
   if (state === "unsupported") return <p className="empty">Ce navigateur ne gère pas les notifications.</p>;
-  if (state === "denied") return <p className="empty">Notifications refusées. Réactive-les dans Réglages iPhone, Notifications, Deus Life.</p>;
+  if (state === "denied") {
+    const ios = typeof navigator !== "undefined" && /iPhone|iPad/.test(navigator.userAgent);
+    return <p className="empty">{ios ? "Notifications refusées. Réactive-les dans Réglages iPhone, Notifications, Deus Life." : "Notifications bloquées pour ce site. Autorise-les via l'icône à gauche de l'adresse, puis recharge la page."}</p>;
+  }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {state === "off" ? (
