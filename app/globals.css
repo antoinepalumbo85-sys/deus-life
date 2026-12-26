@@ -360,3 +360,11 @@ kbd { display: inline-block; min-width: 26px; text-align: center; padding: 3px 7
   .home .bub.b2 { width: 140px; height: 140px; left: 6px; right: auto; top: 150px; }
   .home .bub.b3 { width: 108px; height: 108px; left: 24px; right: auto; top: 14px; }
 }
+
+/* Pompes */
+.pushups { display: flex; align-items: center; gap: 12px; background: #fdeee9; border-radius: 20px; padding: 10px; transition: background-color .4s ease; }
+.pushups.done { background: var(--yellow-soft); }
+.pushups .wbtn.plus { background: var(--coral); }
+.pbar { height: 8px; border-radius: 6px; background: rgba(240,106,85,.18); overflow: hidden; margin-top: 6px; }
+.pbar > div { height: 100%; border-radius: 6px; background: var(--coral); transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.pushups.done .pbar > div { background: var(--yellow); }

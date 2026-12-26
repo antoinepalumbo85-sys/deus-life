@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-type DayLog = { mood?: number; energy?: number; reading?: boolean; stretch?: boolean; screens?: boolean; water?: number };
+type DayLog = { pushups?: number; mood?: number; energy?: number; reading?: boolean; stretch?: boolean; screens?: boolean; water?: number };
 
 async function send(body: object): Promise<DayLog> {
   const r = await fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -24,6 +24,9 @@ export function QuickLog({ initial, waterGoal = 8 }: { initial: DayLog; waterGoa
     send(patch).then(setLog).catch(() => setLog(before));
   };
   const water = log.water ?? 0;
+  const pushups = log.pushups ?? 0;
+  const pushGoal = 150;
+  const pct = Math.min(100, (pushups / pushGoal) * 100);
 
   const scale = (key: "mood" | "energy", label: string) => (
     <div className="scale">
@@ -45,6 +48,17 @@ export function QuickLog({ initial, waterGoal = 8 }: { initial: DayLog; waterGoa
           <div className="glasses" aria-hidden="true">{Array.from({ length: waterGoal }, (_, i) => <i key={i} className={i < water ? "on" : ""} />)}</div>
         </div>
         <button className="wbtn plus" aria-label="Ajouter un verre d'eau" onClick={() => update({ water: water + 1 })}>+1</button>
+      </div>
+      <div className={`pushups ${pushups >= pushGoal ? "done" : ""}`}>
+        <button className="wbtn" aria-label="Retirer 10 pompes" disabled={!pushups} onClick={() => update({ pushups: Math.max(0, pushups - 10) })}>−</button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+            <strong style={{ fontSize: 20 }}>💪 {pushups} <span style={{ fontSize: 14, opacity: .6 }}>/ {pushGoal}</span></strong>
+            <span style={{ fontSize: 12, fontWeight: 700, opacity: .7 }}>{pushups >= pushGoal ? "Objectif atteint 🔥" : `encore ${pushGoal - pushups}`}</span>
+          </div>
+          <div className="pbar"><div style={{ width: `${pct}%` }} /></div>
+        </div>
+        <button className="wbtn plus" aria-label="Ajouter 10 pompes" onClick={() => update({ pushups: pushups + 10 })}>+10</button>
       </div>
       <div className="toggles">
         {TOGGLES.map(({ k, label, icon }) => (

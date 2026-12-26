@@ -3,7 +3,7 @@ import { readJson, writeJson } from "./store";
 import { fetchGrades, fetchHomework, isConnected, type Grades, type Homework } from "./ecoledirecte";
 import { fetchActivities, stravaConnected, type Activity } from "./strava";
 import { getNights, type Night } from "./sleep";
-import { WATER_GOAL, getLog, today, type Log } from "./log";
+import { PUSHUPS_GOAL, WATER_GOAL, getLog, today, type Log } from "./log";
 import { agendaFor, goals, holidayOn, milestones } from "./config";
 
 const TTL_MS = 30 * 60 * 1000;
@@ -154,6 +154,7 @@ function habitStats(log: Log, nights: Night[], now: Date) {
     mk("Lecture", "1 tap sur l'accueil", flag("reading")),
     mk("Étirements", "1 tap sur l'accueil", flag("stretch")),
     mk("Écrans coupés à 22h", "1 tap sur l'accueil", flag("screens")),
+    mk(`Pompes · ${PUSHUPS_GOAL}`, "+10 sur l'accueil", days.map((k) => (log[k]?.pushups ?? 0) >= PUSHUPS_GOAL)),
     mk(`Hydratation · ${WATER_GOAL} verres`, "+1 verre sur l'accueil", water),
     mk("Dormir 7 h 30 ou plus", "Boutons sommeil ou Raccourci", sleepOk),
   ];
