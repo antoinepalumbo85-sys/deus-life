@@ -5,11 +5,14 @@ import { HabitRow } from "@/components/HabitRow";
 import { fmtAvg, fmtClock, fmtDuration, getDashboard } from "@/lib/data";
 import { goals, holidayOn, isoDate } from "@/lib/config";
 import { DayTimeline } from "@/components/DayTimeline";
+import { readJson } from "@/lib/store";
+import { dueTotal, type MemoState } from "@/lib/memo";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const d = await getDashboard();
+  const [d, memoState] = await Promise.all([getDashboard(), readJson<MemoState>("memo").catch(() => null)]);
+  const memo = dueTotal(memoState);
   const dateLabel = d.now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const sleep = d.sleep.lastNight?.sleepSecs;
   const sport = d.agenda.find((a) => a.kind === "sport");
@@ -93,6 +96,14 @@ export default async function Home() {
         </section>
         <section className="card a-todo">
           <h2 style={{ marginBottom: 14 }}>À faire</h2>
+          <Link href="/scolarite/memo" className={`memo-nudge${memo.total ? "" : " done"}`}>
+            <span className="ic">{memo.total ? "🧠" : "✓"}</span>
+            <div>
+              <strong>{memo.total ? `${memo.total} carte${memo.total > 1 ? "s" : ""} Mémo aujourd'hui` : memo.cards ? "Mémo : tout est révisé" : "Mémo : crée tes cartes"}</strong>
+              <small>{memo.total ? [memo.review && `${memo.review} à revoir`, memo.fresh && `${memo.fresh} nouvelle${memo.fresh > 1 ? "s" : ""}`].filter(Boolean).join(" · ") : memo.cards ? "Reviens demain pour la suite" : "Révisions façon Anki, sur PC et téléphone"}</small>
+            </div>
+            {memo.total > 0 && <span className="go">Réviser</span>}
+          </Link>
           {d.homework.length ? (
             <ol className="list">
               {d.homework.slice(0, 4).map((h, i) => (

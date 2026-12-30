@@ -4,6 +4,7 @@ import { sessionFor } from "@/lib/plan5k";
 import { trainingPlan } from "@/lib/config";
 import { sendAll, subscriptionCount } from "@/lib/push";
 import { readJson, writeJson } from "@/lib/store";
+import { dueTotal, type MemoState } from "@/lib/memo";
 
 // Appelé toutes les 5 min par GitHub Actions. Sans danger s'il est appelé par quelqu'un d'autre :
 // il n'envoie que les rappels dus, une seule fois chacun.
@@ -83,6 +84,15 @@ async function run() {
         st.sent[`${date}:devoirs`] = date;
       } catch {}
     }
+  }
+
+  // Mémo : rappel à 18:30 s'il reste des cartes à étudier aujourd'hui.
+  if (mins >= hm("18:30") && mins < hm("19:00") && !st.sent[`${date}:memo`]) {
+    const due = dueTotal(await readJson<MemoState>("memo"));
+    if (due.total > 0) {
+      const parts2 = [due.review && `${due.review} à revoir`, due.fresh && `${due.fresh} nouvelle${due.fresh > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
+      await once("memo", hm("18:30"), hm("19:00"), `Mémo · ${due.total} carte${due.total > 1 ? "s" : ""} aujourd'hui 🧠`, parts2, "/scolarite/memo");
+    } else st.sent[`${date}:memo`] = date;
   }
 
   await writeJson("push-state", st);

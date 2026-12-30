@@ -5,5 +5,6 @@ export function SchoolTabs() {
     { href: "/scolarite", label: "Aperçu" },
     { href: "/scolarite/edt", label: "Emploi du temps" },
     { href: "/scolarite/devoirs", label: "Devoirs" },
+    { href: "/scolarite/memo", label: "Mémo" },
   ]} />;
 }
